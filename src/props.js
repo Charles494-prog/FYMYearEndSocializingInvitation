@@ -116,10 +116,11 @@ export function createGallery(images) {
     const frame = new THREE.Group();
     const h = 1 / Math.max(1, ratio * 0.92);
     const w = h * ratio;
-    const texture = loader.load(image.getAttribute('src'));
+    const texture = loader.load(image.getAttribute('src'), () => { photo.visible = true; });
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = 8;
     const photo = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }));
+    photo.visible = false;
     photo.position.z = 0.031;
     const board = new THREE.Mesh(new THREE.BoxGeometry(w + 0.09, h + 0.09, 0.04), mat);
     const rim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.12, h + 0.12, 0.034), gold);

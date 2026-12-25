@@ -47,7 +47,23 @@ export async function startStory() {
   const finale = $('finale');
   const farewell = finale.querySelector('.farewell');
   const countLead = $('count-lead');
-  document.documentElement.classList.add('story');
+  const attireHead = document.querySelector('.attire-head');
+  const root = document.documentElement;
+  if (!root.classList.contains('wait')) {
+    renderer.dispose();
+    return;
+  }
+  root.classList.add('story');
+
+  canvas.addEventListener('webglcontextlost', () => {
+    renderer.setAnimationLoop(null);
+    const parts = [...document.querySelectorAll('.hero-wrap, .count, .details, .gallery, .rule, .invited, footer')];
+    const here = parts.find((part) => part.getBoundingClientRect().bottom > innerHeight / 2);
+    root.classList.remove('story');
+    hero.removeAttribute('style');
+    sign.removeAttribute('style');
+    here?.scrollIntoView({ behavior: 'instant' });
+  });
 
   const view = { w: 1, h: 1, width: 0, height: 0 };
   function resize() {
@@ -80,8 +96,8 @@ export async function startStory() {
     return { seen, p, y: (-slide / view.height) * view.h };
   }
 
-  function space(el) {
-    const top = view.height * 0.085;
+  function space(el, above) {
+    const top = above ? above.offsetTop + above.offsetHeight + 14 : view.height * 0.085;
     const bottom = Math.max(top + 40, el.offsetTop - 14);
     return { size: ((bottom - top) / view.height) * view.h, y: (0.5 - (top + bottom) / 2 / view.height) * view.h };
   }
@@ -140,11 +156,11 @@ export async function startStory() {
     const i = read(invited, dt);
     const f = read(finale, dt);
 
-    clockFace.group.visible = c.seen && !count.classList.contains('done');
+    clockFace.group.visible = c.seen;
     if (clockFace.group.visible) {
       const free = space(countLead);
       const size = Math.min(view.w * 0.36, view.h * 0.21, free.size * 0.44);
-      const turned = smoothstep(c.p, 0.02, 0.72) * 6;
+      const turned = count.classList.contains('done') ? 6 : smoothstep(c.p, 0.02, 0.72) * 6;
       clockFace.group.scale.setScalar(size);
       clockFace.group.position.y = c.y + free.y;
       clockFace.group.rotation.set(Math.sin(clock * 0.6) * 0.05, Math.sin(clock * 0.45) * 0.22, 0);
@@ -159,8 +175,9 @@ export async function startStory() {
       const at = clamp((g.p - 0.04) / 0.92, 0, 1) * (gallery.frames.length - 1);
       const near = Math.round(at);
       const current = near + Math.sign(at - near) * Math.pow(Math.abs(at - near) * 2, 2.4) / 2;
-      const size = Math.min(view.w * 0.74, view.h * 0.5);
-      gallery.group.position.y = g.y;
+      const free = space(caption, attireHead);
+      const size = Math.min(view.w * 0.74, view.h * 0.5, free.size * 0.96);
+      gallery.group.position.y = g.y + free.y;
       gallery.frames.forEach(({ frame: item, w, h }, index) => {
         const d = index - current;
         const reach = clamp(d, -1, 1);
@@ -177,7 +194,7 @@ export async function startStory() {
 
     if (i.seen) {
       guests.forEach((guest, index) => {
-        const on = i.p > 0.08 + index * 0.2;
+        const on = i.p > 0.02 + index * 0.2;
         if (on && !guest.classList.contains('on')) shell([-0.8, 0.8, -0.72, 0.72][index], [0.86, 0.94, 0.8, 0.9][index], 5.6);
         guest.classList.toggle('on', on);
       });
